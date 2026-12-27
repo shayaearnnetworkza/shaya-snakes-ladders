@@ -1,0 +1,12 @@
+{
+  "name": "Shaya Snakes & Ladders",
+  "short_name": "Snakes & Ladders",
+  "description": "Free 4 player Snakes and Ladders game by Shaya Earn Network. Roll dice, climb ladders, avoid snakes, race to 100.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d2418",
+  "theme_color": "#0d2418",
+  "icons": [{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
+}
