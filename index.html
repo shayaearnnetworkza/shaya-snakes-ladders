@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Shaya Snakes & Ladders - Free 4 Player Game</title>
+<meta name="description" content="Free Snakes and Ladders game by Shaya Earn Network. 4 players, roll dice, climb ladders, avoid snakes, race to 100.">
+<meta name="theme-color" content="#123524">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--bg:#0d2418;--panel:#173d29;--line:#2f6b47;--muted:#bfe3cf;--gold:#f5c518}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:radial-gradient(700px 420px at 50% 0%,#1f7a45,var(--bg) 65%);color:#fff;font-family:system-ui,Arial,sans-serif;text-align:center;padding-bottom:84px;overflow-x:hidden}
+a{color:var(--gold);text-decoration:none}
+.wrap{max-width:560px;margin:auto;padding:0 12px}
+.top{height:58px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:900;color:#fff;text-align:left}
+.logo span{color:var(--gold)}
+.logo small{display:block;font-size:8px;letter-spacing:2px;color:var(--muted)}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:12px;font-weight:900}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.player{background:rgba(23,61,41,.95);border:2px solid var(--line);border-radius:16px;padding:9px;font-weight:900}
+.player.active{border-color:var(--gold);box-shadow:0 0 18px rgba(245,197,24,.55)}
+.player small{display:block;color:var(--muted);font-size:10px;letter-spacing:1px}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:6px;border:2px solid #fff}
+.modes,.controls{display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+canvas{width:100%;max-width:540px;height:auto;display:block;margin:auto;border:3px solid #2f6b47;border-radius:20px;box-shadow:0 18px 45px rgba(0,0,0,.5),0 0 30px rgba(34,197,94,.35);background:#fff}
+button{background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:99px;padding:11px 15px;font-weight:900;cursor:pointer}
+button.on{background:var(--gold);color:#111}
+#rollBtn{background:var(--gold);color:#111;font-size:18px;padding:14px 26px}
+#rollBtn:disabled{opacity:.45}
+.btn{display:block;background:var(--gold);color:#111;padding:14px;border-radius:99px;font-weight:900;margin-top:14px}
+.banner-box{min-height:250px;display:flex;align-items:center;justify-content:center;margin-top:14px}
+.bottom-nav{position:fixed;left:12px;right:12px;bottom:12px;background:rgba(23,61,41,.97);border:1px solid var(--line);border-radius:99px;display:grid;grid-template-columns:1fr 1fr;padding:8px;z-index:10}
+.bottom-nav a{color:var(--muted);font-size:12px;font-weight:800;padding:9px;border-radius:99px}
+.bottom-nav a.active{background:var(--gold);color:#111}
+.mut{color:var(--muted);font-size:13px;margin:8px 0}
+</style></head>
+<body>
+<div class="wrap">
+<header class="top">
+<a class="logo" href="index.html">SHAYA <span>SNAKES & LADDERS</span><small>BY SHAYA EARN NETWORK</small></a>
+<div class="pill">🪙 <span id="coins">0</span></div>
+</header>
+
+<div class="players" id="players"></div>
+
+<div class="modes">
+<button data-humans="1">1P vs Computer</button>
+<button data-humans="2">2 Players</button>
+<button data-humans="3">3 Players</button>
+<button data-humans="4">4 Players</button>
+</div>
+
+<canvas id="game" width="1080" height="1080"></canvas>
+<p class="mut" id="msg">Blue turn. Tap Roll Dice.</p>
+
+<div class="controls">
+<button id="rollBtn">🎲 Roll Dice</button>
+<button id="newBtn">New Game</button>
+<button id="shareBtn">Share</button>
+</div>
+
+<div class="banner-box"><div data-banner-id="CHANGE_ME"></div></div>
+<a class="btn" href="https://shayaearnnetworkza.github.io/shaya-earn-network/">Open Shaya Earn Network</a>
+<p class="mut">© 2026 Shaya Earn Network • Shaya Snakes & Ladders</p>
+</div>
+
+<nav class="bottom-nav">
+<a class="active" href="index.html">Snakes & Ladders</a>
+<a href="https://shayaearnnetworkza.github.io/shaya-earn-network/">Shaya Earn</a>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const c=$('game'),x=c.getContext('2d'),W=1080,CELL=108;
+const SNAKES={16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78};
+const LADDERS={1:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100};
+const COLORS=[
+{name:'Blue',main:'#2563eb',light:'#93c5fd',dark:'#1e3a8a'},
+{name:'Red',main:'#dc2626',light:'#fca5a5',dark:'#7f1d1d'},
+{name:'Yellow',main:'#eab308',light:'#fde68a',dark:'#713f12'},
+{name:'Green',main:'#16a34a',light:'#86efac',dark:'#14532d'}
+];
+let pos,turn,dice,over,busy=false;
+let humans=+localStorage.shayaSnakesHumans||1;
+let coins=+localStorage.shayaSnakesCoins||0;
+
+function cellXY(n){
+ if(n<1)n=1;
+ let row=Math.floor((n-1)/10);
+ let col=(n-1)%10;
+ if(row%2===1)col=9-col;
+ return{x:col*CELL+CELL/2,y:W-(row*CELL+CELL/2),col,row};
+}
+function save(){
+ $('coins').innerText=coins;
+ localStorage.shayaSnakesCoins=coins;
+ $('players').innerHTML=COLORS.map((p,i)=>`
+  <div class="player ${turn===i&&!over?'active':''}">
+   <span class="dot" style="background:${p.main}"></span>${p.name}
+   <small>${i<humans?'PLAYER':'COMPUTER'} • SQUARE ${pos[i]}</small>
+  </div>`).join('');
+}
+function drawBoard(){
+ const cols=['#fef3c7','#dbeafe','#dcfce7','#fce7f3','#ffedd5','#e0e7ff'];
+ for(let n=1;n<=100;n++){
+  let a=cellXY(n);
+  x.fillStyle=cols[(a.col+a.row)%cols.length];
+  x.fillRect(a.col*CELL,a.row===9?0:W-(a.row+1)*CELL,CELL,CELL);
+  x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=2;
+  x.strokeRect(a.col*CELL,W-(a.row+1)*CELL,CELL,CELL);
+  x.fillStyle='rgba(0,0,0,.62)';
+  x.font='900 25px Arial';x.textAlign='left';x.textBaseline='top';
+  x.fillText(n,a.col*CELL+8,W-(a.row+1)*CELL+6);
+ }
+ x.fillStyle='#f5c518';
+ x.fillRect(0,0,CELL,CELL);
+ x.fillStyle='#111';x.font='900 30px Arial';x.textAlign='center';
+ x.fillText('100',CELL/2,38);
+ x.font='34px Arial';x.fillText('🏆',CELL/2,72);
+}
+function drawLadder(from,to){
+ let A=cellXY(from),B=cellXY(to);
+ let dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy);
+ let px=-dy/len*20,py=dx/len*20;
+ x.lineCap='round';
+ x.strokeStyle='#1d4ed8';x.lineWidth=13;
+ x.beginPath();x.moveTo(A.x+px,A.y+py);x.lineTo(B.x+px,B.y+py);x.stroke();
+ x.beginPath();x.moveTo(A.x-px,A.y-py);x.lineTo(B.x-px,B.y-py);x.stroke();
+ x.strokeStyle='#60a5fa';x.lineWidth=9;
+ let steps=Math.max(3,Math.floor(len/58));
+ for(let i=1;i<steps;i++){
+  let t=i/steps,cx=A.x+dx*t,cy=A.y+dy*t;
+  x.beginPath();x.moveTo(cx+px,cy+py);x.lineTo(cx-px,cy-py);x.stroke();
+ }
+}
+function drawSnake(from,to,seed){
+ let A=cellXY(from),B=cellXY(to);
+ let mx=(A.x+B.x)/2+Math.sin(seed*9)*95;
+ let my=(A.y+B.y)/2;
+ x.lineCap='round';
+ x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=30;
+ x.beginPath();x.moveTo(A.x,A.y+6);
+ x.bezierCurveTo(mx,A.y,mx,B.y,B.x,B.y+6);x.stroke();
+ x.strokeStyle='#16a34a';x.lineWidth=25;
+ x.beginPath();x.moveTo(A.x,A.y);
+ x.bezierCurveTo(mx,A.y,mx,B.y,B.x,B.y);x.stroke();
+ x.strokeStyle='#86efac';x.lineWidth=7;
+ x.setLineDash([18,24]);
+ x.beginPath();x.moveTo(A.x,A.y);
+ x.bezierCurveTo(mx,A.y,mx,B.y,B.x,B.y);x.stroke();
+ x.setLineDash([]);
+ let g=x.createRadialGradient(A.x-10,A.y-12,5,A.x,A.y,38);
+ g.addColorStop(0,'#bbf7d0');g.addColorStop(.5,'#22c55e');g.addColorStop(1,'#14532d');
+ x.fillStyle=g;x.strokeStyle='#052e16';x.lineWidth=4;
+ x.beginPath();x.ellipse(A.x,A.y,36,27,0,0,Math.PI*2);x.fill();x.stroke();
+ x.fillStyle='#fff';
+ x.beginPath();x.arc(A.x-12,A.y-8,8,0,Math.PI*2);x.fill();
+ x.beginPath();x.arc(A.x+12,A.y-8,8,0,Math.PI*2);x.fill();
+ x.fillStyle='#000';
+ x.beginPath();x.arc(A.x-12,A.y-8,4,0,Math.PI*2);x.fill();
+ x.beginPath();x.arc(A.x+12,A.y-8,4,0,Math.PI*2);x.fill();
+ x.strokeStyle='#dc2626';x.lineWidth=5;
+ x.beginPath();x.moveTo(A.x,A.y+22);x.lineTo(A.x,A.y+42);
+ x.moveTo(A.x,A.y+42);x.lineTo(A.x-10,A.y+54);
+ x.moveTo(A.x,A.y+42);x.lineTo(A.x+10,A.y+54);x.stroke();
+}
+function drawPawn(i){
+ let a=cellXY(pos[i]);
+ let off=[[-25,-25],[25,-25],[-25,25],[25,25]][i];
+ let px=a.x+off[0],py=a.y+off[1],p=COLORS[i];
+ x.fillStyle='rgba(0,0,0,.35)';
+ x.beginPath();x.ellipse(px,py+25,27,9,0,0,Math.PI*2);x.fill();
+ let g=x.createRadialGradient(px-10,py-16,5,px,py,34);
+ g.addColorStop(0,'#ffffff');g.addColorStop(.3,p.light);
+ g.addColorStop(.7,p.main);g.addColorStop(1,p.dark);
+ x.fillStyle=g;x.strokeStyle=turn===i&&!over?'#f5c518':'#fff';
+ x.lineWidth=turn===i&&!over?7:4;
+ x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=10;
+ x.beginPath();x.arc(px,py,29,0,Math.PI*2);x.fill();x.stroke();
+ x.shadowBlur=0;
+ x.fillStyle='#fff';x.font='900 25px Arial';x.textAlign='center';x.textBaseline='middle';
+ x.fillText(i+1,px,py+1);
+}
+function drawDice(){
+ let s=118,px=W-s-24,py=W-s-24;
+ x.fillStyle='rgba(0,0,0,.35)';
+ x.beginPath();x.roundRect(px+6,py+10,s,s,24);x.fill();
+ x.fillStyle='#fff';x.strokeStyle='#111';x.lineWidth=5;
+ x.beginPath();x.roundRect(px,py,s,s,24);x.fill();x.stroke();
+ const dots={
+  1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],
+  4:[[-1,-1],[1,-1],[-1,1],[1,1]],
+  5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],
+  6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]
+ }[dice||1];
+ x.fillStyle='#111';
+ dots.forEach(d=>{
+  x.beginPath();x.arc(px+s/2+d[0]*30,py+s/2+d[1]*30,13,0,Math.PI*2);x.fill();
+ });
+}
+function draw(){
+ x.clearRect(0,0,W,W);
+ drawBoard();
+ Object.entries(LADDERS).forEach(([a,b])=>drawLadder(+a,b));
+ Object.entries(SNAKES).forEach(([a,b],i)=>drawSnake(+a,b,i+1));
+ pos.forEach((p,i)=>drawPawn(i));
+ drawDice();
+ if(over){
+  x.fillStyle='rgba(0,0,0,.58)';x.fillRect(0,0,W,W);
+  x.fillStyle='#f5c518';x.font='900 82px Arial';x.textAlign='center';
+  x.fillText(COLORS[turn].name.toUpperCase()+' WINS!',W/2,W/2);
+ }
+ save();
+}
+function newGame(){
+ pos=[1,1,1,1];turn=0;dice=1;over=false;busy=false;
+ $('rollBtn').disabled=false;
+ $('msg').innerText='Blue turn. Tap Roll Dice.';
+ draw();
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function roll(){
+ if(over||busy)return;
+ busy=true;$('rollBtn').disabled=true;
+ for(let i=0;i<10;i++){
+  dice=1+Math.floor(Math.random()*6);draw();await wait(65);
+ }
+ let player=turn,steps=dice,dir=1;
+ $('msg').innerText=COLORS[player].name+' rolled '+dice+'.';
+ await wait(350);
+ for(let i=0;i<steps;i++){
+  if(pos[player]===100)dir=-1;
+  pos[player]+=dir;
+  draw();await wait(230);
+ }
+ if(LADDERS[pos[player]]){
+  $('msg').innerText='🪜 '+COLORS[player].name+' climbs ladder to '+LADDERS[pos[player]]+'!';
+  await wait(650);pos[player]=LADDERS[pos[player]];draw();await wait(450);
+ }
+ if(SNAKES[pos[player]]){
+  $('msg').innerText='🐍 Snake bites '+COLORS[player].name+' down to '+SNAKES[pos[player]]+'!';
+  await wait(650);pos[player]=SNAKES[pos[player]];draw();await wait(450);
+ }
+ if(pos[player]===100){
+  over=true;busy=false;
+  if(player===0){coins+=100;$('msg').innerText='🏆 You win! +100 🪙'}
+  else $('msg').innerText='🏆 '+COLORS[player].name+' wins!';
+  draw();return;
+ }
+ if(dice!==6)turn=(turn+1)%4;
+ else $('msg').innerText=COLORS[player].name+' rolled 6, roll again!';
+ busy=false;draw();
+ if(turn>=humans){
+  $('msg').innerText=COLORS[turn].name+' computer turn...';
+  setTimeout(roll,800);
+ }else{
+  $('rollBtn').disabled=false;
+  if(dice!==6)$('msg').innerText=COLORS[turn].name+' turn. Tap Roll Dice.';
+ }
+}
+function setModes(){
+ document.querySelectorAll('[data-humans]').forEach(b=>{
+  b.classList.toggle('on',+b.dataset.humans===humans);
+ });
+}
+document.querySelectorAll('[data-humans]').forEach(b=>{
+ b.onclick=()=>{
+  humans=+b.dataset.humans;
+  localStorage.shayaSnakesHumans=humans;
+  setModes();newGame();
+ };
+});
+$('rollBtn').onclick=()=>{
+ if(turn<humans)roll();
+};
+$('newBtn').onclick=newGame;
+$('shareBtn').onclick=async()=>{
+ const d={title:'Shaya Snakes & Ladders',text:'Play Shaya Snakes & Ladders free',url:location.href};
+ if(navigator.share){try{await navigator.share(d)}catch(e){}}
+ else{await navigator.clipboard.writeText(location.href);$('msg').innerText='Link copied.'}
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+setModes();newGame();
+</script>
+<!-- PASTE ONCLICKA SCRIPT HERE -->
+</body></html>
