@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Shaya Snakes & Ladders - Free 4 Player Game</title>
-<meta name="description" content="Free Snakes and Ladders game by Shaya Earn Network. 4 players, roll dice, climb ladders, avoid snakes, race to 100.">
+<meta name="description" content="Free Snakes and Ladders game by Shaya Earn Network. 4 players, realistic snakes, wooden ladders, 3D dice, race to 100.">
 <meta name="theme-color" content="#123524">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
@@ -43,35 +43,28 @@ button.on{background:var(--gold);color:#111}
 <a class="logo" href="index.html">SHAYA <span>SNAKES & LADDERS</span><small>BY SHAYA EARN NETWORK</small></a>
 <div class="pill">🪙 <span id="coins">0</span></div>
 </header>
-
 <div class="players" id="players"></div>
-
 <div class="modes">
 <button data-humans="1">1P vs Computer</button>
 <button data-humans="2">2 Players</button>
 <button data-humans="3">3 Players</button>
 <button data-humans="4">4 Players</button>
 </div>
-
 <canvas id="game" width="1080" height="1080"></canvas>
 <p class="mut" id="msg">Blue turn. Tap Roll Dice.</p>
-
 <div class="controls">
 <button id="rollBtn">🎲 Roll Dice</button>
 <button id="newBtn">New Game</button>
 <button id="shareBtn">Share</button>
 </div>
-
-<div class="banner-box"><div data-banner-id="CHANGE_ME"></div></div>
+<div class="banner-box"><div data-banner-id="6157625"></div></div>
 <a class="btn" href="https://shayaearnnetworkza.github.io/shaya-earn-network/">Open Shaya Earn Network</a>
 <p class="mut">© 2026 Shaya Earn Network • Shaya Snakes & Ladders</p>
 </div>
-
 <nav class="bottom-nav">
 <a class="active" href="index.html">Snakes & Ladders</a>
 <a href="https://shayaearnnetworkza.github.io/shaya-earn-network/">Shaya Earn</a>
 </nav>
-
 <script>
 const $=id=>document.getElementById(id);
 const c=$('game'),x=c.getContext('2d'),W=1080,CELL=108;
@@ -86,11 +79,9 @@ const COLORS=[
 let pos,turn,dice,over,busy=false;
 let humans=+localStorage.shayaSnakesHumans||1;
 let coins=+localStorage.shayaSnakesCoins||0;
-
 function cellXY(n){
  if(n<1)n=1;
- let row=Math.floor((n-1)/10);
- let col=(n-1)%10;
+ let row=Math.floor((n-1)/10),col=(n-1)%10;
  if(row%2===1)col=9-col;
  return{x:col*CELL+CELL/2,y:W-(row*CELL+CELL/2),col,row};
 }
@@ -104,68 +95,120 @@ function save(){
   </div>`).join('');
 }
 function drawBoard(){
- const cols=['#fef3c7','#dbeafe','#dcfce7','#fce7f3','#ffedd5','#e0e7ff'];
+ const cols=['#f7e7bd','#cfe4ff','#d7f0d2','#fbd7e8','#ffe2bd','#dde3ff'];
  for(let n=1;n<=100;n++){
-  let a=cellXY(n);
-  x.fillStyle=cols[(a.col+a.row)%cols.length];
-  x.fillRect(a.col*CELL,a.row===9?0:W-(a.row+1)*CELL,CELL,CELL);
-  x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=2;
-  x.strokeRect(a.col*CELL,W-(a.row+1)*CELL,CELL,CELL);
-  x.fillStyle='rgba(0,0,0,.62)';
+  let a=cellXY(n),px=a.col*CELL,py=W-(a.row+1)*CELL;
+  let g=x.createLinearGradient(px,py,px+CELL,py+CELL);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.18,cols[(a.col+a.row)%cols.length]);
+  g.addColorStop(1,'rgba(90,55,20,.28)');
+  x.fillStyle=g;x.fillRect(px,py,CELL,CELL);
+  x.strokeStyle='rgba(70,40,15,.35)';x.lineWidth=3;x.strokeRect(px,py,CELL,CELL);
+  x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1;x.strokeRect(px+4,py+4,CELL-8,CELL-8);
+  for(let i=0;i<5;i++){
+   x.strokeStyle='rgba(120,80,35,.07)';x.lineWidth=2;
+   x.beginPath();x.moveTo(px,py+18+i*20);
+   x.bezierCurveTo(px+35,py+12+i*20,px+70,py+26+i*20,px+CELL,py+16+i*20);x.stroke();
+  }
+  x.fillStyle='rgba(45,25,8,.72)';
   x.font='900 25px Arial';x.textAlign='left';x.textBaseline='top';
-  x.fillText(n,a.col*CELL+8,W-(a.row+1)*CELL+6);
+  x.fillText(n,px+8,py+6);
  }
- x.fillStyle='#f5c518';
- x.fillRect(0,0,CELL,CELL);
+ let gold=x.createLinearGradient(0,0,CELL,CELL);
+ gold.addColorStop(0,'#fff7cc');gold.addColorStop(.5,'#f5c518');gold.addColorStop(1,'#b45309');
+ x.fillStyle=gold;x.fillRect(0,0,CELL,CELL);
+ x.strokeStyle='#713f12';x.lineWidth=5;x.strokeRect(3,3,CELL-6,CELL-6);
  x.fillStyle='#111';x.font='900 30px Arial';x.textAlign='center';
- x.fillText('100',CELL/2,38);
- x.font='34px Arial';x.fillText('🏆',CELL/2,72);
+ x.fillText('100',CELL/2,34);
+ x.font='36px Arial';x.fillText('🏆',CELL/2,76);
 }
 function drawLadder(from,to){
  let A=cellXY(from),B=cellXY(to);
  let dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy);
- let px=-dy/len*20,py=dx/len*20;
+ let px=-dy/len*23,py=dx/len*23;
  x.lineCap='round';
- x.strokeStyle='#1d4ed8';x.lineWidth=13;
- x.beginPath();x.moveTo(A.x+px,A.y+py);x.lineTo(B.x+px,B.y+py);x.stroke();
- x.beginPath();x.moveTo(A.x-px,A.y-py);x.lineTo(B.x-px,B.y-py);x.stroke();
- x.strokeStyle='#60a5fa';x.lineWidth=9;
- let steps=Math.max(3,Math.floor(len/58));
+ function rail(sx,sy,ex,ey){
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=22;
+  x.beginPath();x.moveTo(sx+6,sy+8);x.lineTo(ex+6,ey+8);x.stroke();
+  let g=x.createLinearGradient(sx-12,sy,sx+12,sy);
+  g.addColorStop(0,'#5a3510');g.addColorStop(.35,'#c07a24');
+  g.addColorStop(.62,'#8a4f12');g.addColorStop(1,'#3d1e05');
+  x.strokeStyle=g;x.lineWidth=19;
+  x.beginPath();x.moveTo(sx,sy);x.lineTo(ex,ey);x.stroke();
+  x.strokeStyle='rgba(255,220,150,.5)';x.lineWidth=4;
+  x.beginPath();x.moveTo(sx-4,sy);x.lineTo(ex-4,ey);x.stroke();
+ }
+ rail(A.x+px,A.y+py,B.x+px,B.y+py);
+ rail(A.x-px,A.y-py,B.x-px,B.y-py);
+ let steps=Math.max(3,Math.floor(len/56));
  for(let i=1;i<steps;i++){
   let t=i/steps,cx=A.x+dx*t,cy=A.y+dy*t;
+  x.strokeStyle='rgba(0,0,0,.32)';x.lineWidth=17;
+  x.beginPath();x.moveTo(cx+px+5,cy+py+7);x.lineTo(cx-px+5,cy-py+7);x.stroke();
+  let g=x.createLinearGradient(cx,cy-10,cx,cy+10);
+  g.addColorStop(0,'#e0a44a');g.addColorStop(.55,'#9a5a16');g.addColorStop(1,'#4a2c0d');
+  x.strokeStyle=g;x.lineWidth=14;
   x.beginPath();x.moveTo(cx+px,cy+py);x.lineTo(cx-px,cy-py);x.stroke();
+  x.fillStyle='#2a1605';
+  x.beginPath();x.arc(cx+px,cy+py,5,0,Math.PI*2);x.fill();
+  x.beginPath();x.arc(cx-px,cy-py,5,0,Math.PI*2);x.fill();
  }
 }
 function drawSnake(from,to,seed){
  let A=cellXY(from),B=cellXY(to);
- let mx=(A.x+B.x)/2+Math.sin(seed*9)*95;
- let my=(A.y+B.y)/2;
- x.lineCap='round';
- x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=30;
- x.beginPath();x.moveTo(A.x,A.y+6);
- x.bezierCurveTo(mx,A.y,mx,B.y,B.x,B.y+6);x.stroke();
- x.strokeStyle='#16a34a';x.lineWidth=25;
- x.beginPath();x.moveTo(A.x,A.y);
- x.bezierCurveTo(mx,A.y,mx,B.y,B.x,B.y);x.stroke();
- x.strokeStyle='#86efac';x.lineWidth=7;
- x.setLineDash([18,24]);
- x.beginPath();x.moveTo(A.x,A.y);
- x.bezierCurveTo(mx,A.y,mx,B.y,B.x,B.y);x.stroke();
- x.setLineDash([]);
- let g=x.createRadialGradient(A.x-10,A.y-12,5,A.x,A.y,38);
- g.addColorStop(0,'#bbf7d0');g.addColorStop(.5,'#22c55e');g.addColorStop(1,'#14532d');
- x.fillStyle=g;x.strokeStyle='#052e16';x.lineWidth=4;
- x.beginPath();x.ellipse(A.x,A.y,36,27,0,0,Math.PI*2);x.fill();x.stroke();
- x.fillStyle='#fff';
- x.beginPath();x.arc(A.x-12,A.y-8,8,0,Math.PI*2);x.fill();
- x.beginPath();x.arc(A.x+12,A.y-8,8,0,Math.PI*2);x.fill();
+ let mx=(A.x+B.x)/2+Math.sin(seed*9)*105;
+ function point(t){
+  let u=1-t;
+  return{
+   x:u*u*u*A.x+3*u*u*t*mx+3*u*t*t*mx+t*t*t*B.x,
+   y:u*u*u*A.y+3*u*u*t*A.y+3*u*t*t*B.y+t*t*t*B.y
+  };
+ }
+ for(let i=42;i>=0;i--){
+  let t=i/42,p=point(t);
+  let r=7+Math.sin(Math.min(1,t*1.25)*Math.PI)*19;
+  if(t<.08)r=24-t*40;
+  x.fillStyle='rgba(0,0,0,.28)';
+  x.beginPath();x.ellipse(p.x+7,p.y+10,r,r*.72,0,0,Math.PI*2);x.fill();
+  let g=x.createRadialGradient(p.x-r*.35,p.y-r*.4,3,p.x,p.y,r);
+  g.addColorStop(0,'#dcfce7');g.addColorStop(.32,'#4ade80');
+  g.addColorStop(.68,'#16a34a');g.addColorStop(1,'#052e16');
+  x.fillStyle=g;x.strokeStyle='rgba(5,46,22,.65)';x.lineWidth=2;
+  x.beginPath();x.ellipse(p.x,p.y,r,r*.78,Math.sin(seed+i)*.25,0,Math.PI*2);
+  x.fill();x.stroke();
+  if(i%3===0){
+   x.strokeStyle='rgba(220,252,231,.5)';x.lineWidth=3;
+   x.beginPath();x.arc(p.x,p.y,r*.62,Math.PI*.15,Math.PI*.85);x.stroke();
+  }
+  if(i%5===0){
+   x.fillStyle='rgba(245,197,24,.55)';
+   x.beginPath();x.ellipse(p.x,p.y-r*.28,r*.28,r*.16,0,0,Math.PI*2);x.fill();
+  }
+ }
+ let g=x.createRadialGradient(A.x-13,A.y-16,5,A.x,A.y,46);
+ g.addColorStop(0,'#ecfdf5');g.addColorStop(.35,'#4ade80');
+ g.addColorStop(.72,'#15803d');g.addColorStop(1,'#052e16');
+ x.fillStyle=g;x.strokeStyle='#052e16';x.lineWidth=5;
+ x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=14;
+ x.beginPath();x.ellipse(A.x,A.y,43,33,0,0,Math.PI*2);x.fill();x.stroke();
+ x.shadowBlur=0;
+ x.fillStyle='rgba(255,255,255,.5)';
+ x.beginPath();x.ellipse(A.x-15,A.y-18,18,8,-.5,0,Math.PI*2);x.fill();
+ x.fillStyle='#fef08a';
+ x.beginPath();x.ellipse(A.x-15,A.y-9,10,12,0,0,Math.PI*2);x.fill();
+ x.beginPath();x.ellipse(A.x+15,A.y-9,10,12,0,0,Math.PI*2);x.fill();
  x.fillStyle='#000';
- x.beginPath();x.arc(A.x-12,A.y-8,4,0,Math.PI*2);x.fill();
- x.beginPath();x.arc(A.x+12,A.y-8,4,0,Math.PI*2);x.fill();
- x.strokeStyle='#dc2626';x.lineWidth=5;
- x.beginPath();x.moveTo(A.x,A.y+22);x.lineTo(A.x,A.y+42);
- x.moveTo(A.x,A.y+42);x.lineTo(A.x-10,A.y+54);
- x.moveTo(A.x,A.y+42);x.lineTo(A.x+10,A.y+54);x.stroke();
+ x.beginPath();x.ellipse(A.x-15,A.y-9,3.5,9,0,0,Math.PI*2);x.fill();
+ x.beginPath();x.ellipse(A.x+15,A.y-9,3.5,9,0,0,Math.PI*2);x.fill();
+ x.strokeStyle='#052e16';x.lineWidth=5;x.lineCap='round';
+ x.beginPath();x.moveTo(A.x-25,A.y-20);x.lineTo(A.x-5,A.y-15);x.stroke();
+ x.beginPath();x.moveTo(A.x+25,A.y-20);x.lineTo(A.x+5,A.y-15);x.stroke();
+ x.fillStyle='#fff';
+ x.beginPath();x.moveTo(A.x-17,A.y+22);x.lineTo(A.x-10,A.y+22);x.lineTo(A.x-14,A.y+38);x.closePath();x.fill();
+ x.beginPath();x.moveTo(A.x+10,A.y+22);x.lineTo(A.x+17,A.y+22);x.lineTo(A.x+14,A.y+38);x.closePath();x.fill();
+ x.strokeStyle='#dc2626';x.lineWidth=6;
+ x.beginPath();x.moveTo(A.x,A.y+28);x.lineTo(A.x,A.y+52);
+ x.moveTo(A.x,A.y+52);x.lineTo(A.x-13,A.y+68);
+ x.moveTo(A.x,A.y+52);x.lineTo(A.x+13,A.y+68);x.stroke();
 }
 function drawPawn(i){
  let a=cellXY(pos[i]);
@@ -185,20 +228,37 @@ function drawPawn(i){
  x.fillText(i+1,px,py+1);
 }
 function drawDice(){
- let s=118,px=W-s-24,py=W-s-24;
- x.fillStyle='rgba(0,0,0,.35)';
- x.beginPath();x.roundRect(px+6,py+10,s,s,24);x.fill();
- x.fillStyle='#fff';x.strokeStyle='#111';x.lineWidth=5;
- x.beginPath();x.roundRect(px,py,s,s,24);x.fill();x.stroke();
+ let s=112,px=W-s-48,py=W-s-48,d=30;
+ x.fillStyle='rgba(0,0,0,.38)';
+ x.beginPath();x.ellipse(px+s/2+d/2,py+s+24,s*.62,20,0,0,Math.PI*2);x.fill();
+ x.fillStyle='#cbd5e1';x.strokeStyle='#334155';x.lineWidth=4;
+ x.beginPath();
+ x.moveTo(px+s,py);x.lineTo(px+s+d,py-d);x.lineTo(px+s+d,py+s-d);x.lineTo(px+s,py+s);
+ x.closePath();x.fill();x.stroke();
+ x.fillStyle='#f8fafc';
+ x.beginPath();
+ x.moveTo(px,py);x.lineTo(px+d,py-d);x.lineTo(px+s+d,py-d);x.lineTo(px+s,py);
+ x.closePath();x.fill();x.stroke();
+ let g=x.createLinearGradient(px,py,px+s,py+s);
+ g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#f1f5f9');g.addColorStop(1,'#cbd5e1');
+ x.fillStyle=g;
+ x.beginPath();x.roundRect(px,py,s,s,22);x.fill();x.stroke();
+ x.fillStyle='rgba(255,255,255,.75)';
+ x.beginPath();x.ellipse(px+34,py+24,30,12,-.5,0,Math.PI*2);x.fill();
  const dots={
   1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],
   4:[[-1,-1],[1,-1],[-1,1],[1,1]],
   5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],
   6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]
  }[dice||1];
- x.fillStyle='#111';
- dots.forEach(d=>{
-  x.beginPath();x.arc(px+s/2+d[0]*30,py+s/2+d[1]*30,13,0,Math.PI*2);x.fill();
+ dots.forEach(p=>{
+  let cx=px+s/2+p[0]*30,cy=py+s/2+p[1]*30;
+  let dg=x.createRadialGradient(cx-4,cy-5,2,cx,cy,15);
+  dg.addColorStop(0,'#475569');dg.addColorStop(.55,'#0f172a');dg.addColorStop(1,'#000');
+  x.fillStyle=dg;
+  x.beginPath();x.arc(cx,cy,14,0,Math.PI*2);x.fill();
+  x.fillStyle='rgba(255,255,255,.65)';
+  x.beginPath();x.arc(cx-4,cy-5,3.5,0,Math.PI*2);x.fill();
  });
 }
 function draw(){
@@ -273,9 +333,7 @@ document.querySelectorAll('[data-humans]').forEach(b=>{
   setModes();newGame();
  };
 });
-$('rollBtn').onclick=()=>{
- if(turn<humans)roll();
-};
+$('rollBtn').onclick=()=>{if(turn<humans)roll()};
 $('newBtn').onclick=newGame;
 $('shareBtn').onclick=async()=>{
  const d={title:'Shaya Snakes & Ladders',text:'Play Shaya Snakes & Ladders free',url:location.href};
@@ -285,5 +343,6 @@ $('shareBtn').onclick=async()=>{
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 setModes();newGame();
 </script>
-<!-- PASTE ONCLICKA SCRIPT HERE -->
+<!-- ONCLICKA SHAYA SNAKES & LADDERS - AD CODE 477730 - INPAGE 6157624 - BANNER 6157625 -->
+<script async src="https://js.wpadmngr.com/static/adManager.js" data-admpid="477730"></script>
 </body></html>
